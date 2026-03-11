@@ -1,0 +1,32 @@
+# ============================================================
+# Starship Tank Farm — Sequence & Interlock Parameters
+# ============================================================
+
+tanking:
+  # Cold-density fill targets — account for thermal expansion during PRESS.
+  # At flight pressure, LOX warms ~90K→103K (density 1129→1065 kg/m³, -5.7%)
+  # and LCH4 warms ~112K→126K (density 422.6→393 kg/m³, -7.0%).
+  # These cold targets produce ~95% fill volume at flight pressure/temperature:
+  #   LOX  cold 89.5% × (1129/1065) ≈ 94.9% at 3.5 bar
+  #   LCH4 cold 88.5% × (422.6/393) ≈ 95.1% at 3.0 bar
+  lox_fill_target_pct:  89.5
+  lch4_fill_target_pct: 88.5
+
+pressurization:
+  lox_flight_press_Pa:   3.5e5
+  lch4_flight_press_Pa:  3.0e5
+  chill_temp_limit_K:    100.0
+
+interlocks:
+  lox_press_hi_crit_Pa:  4.2e5
+  lox_press_hi_warn_Pa:  3.8e5
+  lch4_press_hi_crit_Pa: 3.8e5
+  lch4_press_hi_warn_Pa: 3.4e5
+  lox_fill_hi_pct:       91.5   # cold-density limit → ~97% at flight pressure
+  lch4_fill_hi_pct:      90.5   # cold-density limit → ~97% at flight pressure
+  lox_fill_lo_warn_pct:  20.0
+  lch4_fill_lo_warn_pct: 20.0
+  lox_temp_hi_warn_K:    100.0
+  lch4_temp_hi_warn_K:   125.0
+  gch4_ppm_abort:        500.0
+  gch4_ppm_warn:         100.0

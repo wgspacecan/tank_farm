@@ -1,0 +1,218 @@
+# ============================================================
+# Starship Tank Farm — System Definition
+# ============================================================
+# All SI units unless the key suffix says otherwise.
+# Loaded by config/loader.py → builds all Python objects.
+# ============================================================
+
+simulation:
+  dt:    0.1      # RK4 timestep [s]
+  speed: 10.0     # default GUI speedup multiplier
+
+# ------------------------------------------------------------
+# Tanks
+# Each tank: fluid, geometry, thermal, initial conditions.
+# ------------------------------------------------------------
+tanks:
+
+  LOX_STORAGE:
+    fluid:           LOX
+    volume_m3:       500.0
+    max_pressure_Pa: 4.5e5
+    insulation_u_Wm2K: 0.05    # foam + vacuum-jacketed — typical cryo storage [W/m²·K]
+    surface_area_m2: 180.0
+    ambient_temp_K:  300.0
+    init:
+      mass_kg:       536275.0   # 500 m³ × 1129 kg/m³ × 0.95
+      temperature_K: 90.19
+      pressure_Pa:   1.2e5
+
+  LCH4_STORAGE:
+    fluid:           LCH4
+    volume_m3:       900.0
+    max_pressure_Pa: 4.0e5
+    insulation_u_Wm2K: 0.05    # foam + vacuum-jacketed — typical cryo storage [W/m²·K]
+    surface_area_m2: 250.0
+    ambient_temp_K:  300.0
+    init:
+      mass_kg:       361323.0   # 900 m³ × 422.6 kg/m³ × 0.95
+      temperature_K: 111.66
+      pressure_Pa:   1.2e5
+
+  VEH_LOX:
+    fluid:           LOX
+    volume_m3:       300.0
+    max_pressure_Pa: 4.5e5
+    insulation_u_Wm2K: 0.08    # spray-on foam insulation (SOFI) — typical rocket tank [W/m²·K]
+    surface_area_m2: 120.0
+    ambient_temp_K:  300.0
+    init:
+      mass_kg:       6774.0     # 300 m³ × 1129 kg/m³ × 0.02
+      temperature_K: 90.19
+      pressure_Pa:   1.1e5
+
+  VEH_LCH4:
+    fluid:           LCH4
+    volume_m3:       500.0
+    max_pressure_Pa: 4.0e5
+    insulation_u_Wm2K: 0.08    # spray-on foam insulation (SOFI) — typical rocket tank [W/m²·K]
+    surface_area_m2: 160.0
+    ambient_temp_K:  300.0
+    init:
+      mass_kg:       4226.0     # 500 m³ × 422.6 kg/m³ × 0.02
+      temperature_K: 111.66
+      pressure_Pa:   1.1e5
+
+# ------------------------------------------------------------
+# Valves
+# type: BALL | NEEDLE | SOLENOID | CHECK | RELIEF
+# init_state: OPEN | CLOSED
+# ------------------------------------------------------------
+valves:
+
+  # Fill valves — NEEDLE for PID throttling
+  FV_LOX_FILL:
+    type:       NEEDLE
+    Cv_si:      0.06
+    init_state: CLOSED
+
+  FV_LCH4_FILL:
+    type:       NEEDLE
+    Cv_si:      0.06
+    init_state: CLOSED
+
+  # Ullage vent valves — open during idle and fill
+  FV_LOX_VENT:
+    type:       BALL
+    Cv_si:      0.010
+    init_state: OPEN
+
+  FV_LCH4_VENT:
+    type:       BALL
+    Cv_si:      0.010
+    init_state: OPEN
+
+  # Ullage pressurisation valves (GN2/GHe supply to vehicle tanks)
+  FV_LOX_PRESS:
+    type:       BALL
+    Cv_si:      0.002
+    init_state: CLOSED
+
+  FV_LCH4_PRESS:
+    type:       BALL
+    Cv_si:      0.002
+    init_state: CLOSED
+
+  # LN2 engine chill-down valve
+  FV_LN2_CHILL:
+    type:       BALL
+    Cv_si:      0.003
+    init_state: CLOSED
+
+  # Engine purge (GN2 sweep before ignition)
+  FV_ENGINE_PURGE:
+    type:       BALL
+    Cv_si:      0.001
+    init_state: CLOSED
+
+  # Main propellant isolation valves (opened at ignition)
+  FV_MAIN_LOX_VALVE:
+    type:       BALL
+    Cv_si:      0.020
+    init_state: CLOSED
+
+  FV_MAIN_LCH4_VALVE:
+    type:       BALL
+    Cv_si:      0.020
+    init_state: CLOSED
+
+# ------------------------------------------------------------
+# Flow connections
+# source / dest: tank name or null (null = atmosphere / external)
+# is_vapour: true for vent/purge lines (uses vapour density)
+# is_press:  true for GN2/GHe ullage pressurisation lines
+# source_pressure_Pa: supply pressure when source is null
+# source_temp_K:      supply temperature when source is null
+# source_fluid:       GN2 | GHe — overrides fluid for is_press flow calc
+# ------------------------------------------------------------
+connections:
+
+  LOX_FILL:
+    valve:      FV_LOX_FILL
+    source:     LOX_STORAGE
+    dest:       VEH_LOX
+    is_vapour:  false
+
+  LCH4_FILL:
+    valve:      FV_LCH4_FILL
+    source:     LCH4_STORAGE
+    dest:       VEH_LCH4
+    is_vapour:  false
+
+  LOX_VENT:
+    valve:      FV_LOX_VENT
+    source:     VEH_LOX
+    dest:       null          # atmosphere
+    is_vapour:  true
+
+  LCH4_VENT:
+    valve:      FV_LCH4_VENT
+    source:     VEH_LCH4
+    dest:       null
+    is_vapour:  true
+
+  # GN2 pressurisation — regulated supply just above flight targets
+  # LOX target 3.5e5 Pa, abort at 4.025e5 → supply at 3.8e5
+  # LCH4 target 3.0e5 Pa, abort at 3.45e5  → supply at 3.3e5
+  LOX_PRESS:
+    valve:              FV_LOX_PRESS
+    source:             null
+    dest:               VEH_LOX
+    is_press:           true
+    source_pressure_Pa: 3.8e5
+    source_temp_K:      293.0
+    source_fluid:       GN2
+
+  LCH4_PRESS:
+    valve:              FV_LCH4_PRESS
+    source:             null
+    dest:               VEH_LCH4
+    is_press:           true
+    source_pressure_Pa: 3.15e5
+    source_temp_K:      293.0
+    source_fluid:       GN2
+
+# ------------------------------------------------------------
+# PID controllers
+# valve: the valve name whose set_position() this PID drives
+# init_setpoint: stored on pid._setpoint at load time
+# ------------------------------------------------------------
+pids:
+
+  PID_LOX_LEVEL:
+    # LOX: higher mass density → faster fill per valve position → reduce Kp to prevent overshoot.
+    # Lower Ki prevents integrator from winding up during long constant-error approach.
+    Kp:            0.025
+    Ki:            0.004
+    Kd:            0.002
+    out_min:       0.0
+    out_max:       1.0
+    Tf:            0.1     # derivative filter time constant [s]
+    b:             1.0     # SP weight on P term
+    c:             0.0     # SP weight on D term (0 = no SP kick)
+    init_setpoint: 95.0
+    valve:         FV_LOX_FILL
+
+  PID_LCH4_LEVEL:
+    # LCH4: lower density → slower fill → increase Ki to close steady-state error faster.
+    # Kp slightly higher to provide snappier response without overshoot.
+    Kp:            0.035
+    Ki:            0.012
+    Kd:            0.002
+    out_min:       0.0
+    out_max:       1.0
+    Tf:            0.1
+    b:             1.0
+    c:             0.0
+    init_setpoint: 95.0
+    valve:         FV_LCH4_FILL

@@ -1,0 +1,13 @@
+21:10:09.018  INFO      === RUN START  log=logs/20260310_211009_run.log ===
+21:10:09.253  INFO      [T+0000.60s] [0.6s] IL_LOX_FILL_LO: LOX tank low level — advisory alarm
+21:10:09.253  INFO      [T+0000.60s] [0.6s] IL_LCH4_FILL_LO: LCH4 tank low level — advisory alarm
+21:10:20.755  INFO      SEQ  IDLE → TANKING
+21:15:01.276  INFO      SEQ  TANKING → CHILL_DOWN
+21:15:12.617  INFO      SEQ  CHILL_DOWN → PRESS
+21:15:14.479  WARNING   [T+1526.60s] [1526.6s] IL_LOX_FILL_HI: LOX tank high level — close fill valve
+21:15:20.069  WARNING   [T+1560.90s] [1560.9s] IL_LCH4_FILL_HI: LCH4 tank high level — close fill valve
+21:15:26.830  INFO      SEQ  PRESS → T_MINUS_30
+21:15:30.237  INFO      SEQ  T_MINUS_30 → T_MINUS_10
+21:15:31.607  INFO      SEQ  T_MINUS_10 → IGNITION
+21:15:31.968  INFO      SEQ  IGNITION → ABORT
+21:15:31.968  WARNING   [T+1633.90s] [1633.9s] SEQ ABORT from IGNITION

@@ -1,0 +1,8 @@
+numpy>=2.0
+PyQt5>=5.15
+PyYAML>=6.0
+pyqtgraph>=0.14
+h5py>=3.0
+
+# Dev / test
+pytest>=9.0
